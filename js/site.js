@@ -125,7 +125,7 @@
   }
   function open3D(url) {
     const load = $('#d3dLoad'); load.hidden = false; load.textContent = '3D yuklanmoqda…';
-    viewerP ||= import('./rug3d.js').then((m) => (viewer = m.createRugViewer($('#d3d'))));
+    viewerP ||= import('./rug3d.js' + (window.AF_V ? '?v=' + window.AF_V : '')).then((m) => (viewer = m.createRugViewer($('#d3d'))));
     viewerP.then((v) => v.load(url)).then(() => (load.hidden = true))
       .catch(() => { load.textContent = '3D ko‘rinishni ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'; viewerP = null; });
   }
@@ -240,8 +240,8 @@
   heroIntro();
   craftSteps();
   // lokal serverda /api/site, GitHub Pages'da esa data/site.json o'qiladi
-  fetch('api/site').then((r) => { if (!r.ok) throw 0; return r.json(); })
-    .catch(() => { STATIC = true; return fetch('data/site.json', { cache: 'no-cache' }).then((r) => r.json()); })
+  const loadStatic = () => { STATIC = true; return fetch('data/site.json?v=' + (window.AF_V || Date.now()), { cache: 'no-cache' }).then((r) => r.json()); };
+  (window.AF_STATIC ? loadStatic() : fetch('api/site').then((r) => { if (!r.ok) throw 0; return r.json(); }).catch(loadStatic))
     .then((j) => {
     S = j.settings; P = j.products;
     fillSettings(); renderGrid(); renderFaq();

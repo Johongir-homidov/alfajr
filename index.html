@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Al Fajr Premium","description":"Tabiiy teridan qo‘lda tikilgan joynamozlar, hadyalar, gilamlar","sameAs":["https://instagram.com/alfajr_premium"],"makesOffer":[{"@type":"Offer","itemOffered":{"@type":"Product","name":"Qora qubba","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Ikki minora","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Uch gumbaz","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Hilol va yulduz","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Oq masjid","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Krem mehrob","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Kashtan ravoq","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Sokin gumbaz","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Oltin ravoq","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Kumush mehrob","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Tungi hilol","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Oq va qora gumbaz","material":"Tabiiy teri (ot va buqa terisi), qo‘l choki"}}]}</script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -34,6 +36,7 @@
     <a href="#kolleksiya">Kolleksiya</a>
     <a href="#usta">Qanday tikiladi</a>
     <a href="#hadya">Hadya qadog‘i</a>
+    <a href="#savollar">Savollar</a>
     <a href="#aloqa">Aloqa</a>
   </nav>
   <a class="btn btn-small" href="#buyurtma">Buyurtma berish</a>
@@ -84,7 +87,7 @@
     </div>
     <div class="craft-pin">
       <ol class="steps">
-        <li class="step is-active"><span class="n">1</span><h3>Teri tanlanadi</h3><p>Ot va buqa terisi tabiiy rangida qoladi. Usta naqshi chiroyli tushgan bo‘laklarni ajratib oladi.</p></li>
+        <li class="step is-active"><span class="n">1</span><h3>Teri tanlanadi</h3><p>Ot va buqa terisining tabiiy naqshi saqlanadi. Usta naqshi chiroyli tushgan bo‘laklarni ajratib oladi.</p></li>
         <li class="step"><span class="n">2</span><h3>Mehrob qirqiladi</h3><p>Gumbaz, minora va ravoq shakllari qo‘lda bichiladi. Teri dog‘i qayerga tushishi shu yerda hal bo‘ladi.</p></li>
         <li class="step"><span class="n">3</span><h3>Oq ip bilan tikiladi</h3><p>Har bir bo‘lak “x” chok bilan biriktiriladi. Bitta joynamozda yuzlab qo‘l choki bor.</p></li>
         <li class="step"><span class="n">4</span><h3>Hadya qilib qadoqlanadi</h3><p>Kraft qog‘oz, mum muhr va yog‘och sandiq yoki bordo quti. Ochgan odam birinchi bo‘lib tabrik so‘zini o‘qiydi.</p></li>
@@ -105,6 +108,12 @@
       <blockquote class="card-note"><p data-s="gift_text"></p><cite>quti ichidagi tabrik</cite></blockquote>
     </div>
     <div class="gift-gallery" id="giftGallery"></div>
+  </section>
+
+  <!-- SAVOLLAR -->
+  <section class="faq" id="savollar" aria-labelledby="faq-title">
+    <h2 id="faq-title">Ko‘p beriladigan savollar</h2>
+    <div class="faq-list" id="faqList"></div>
   </section>
 
   <!-- BUYURTMA -->
@@ -136,18 +145,37 @@
 
 <dialog class="drawer" id="drawer" aria-labelledby="dTitle">
   <button class="close" aria-label="Yopish">×</button>
-  <div class="d-gallery"><img id="dMain" alt=""><div class="d-thumbs" id="dThumbs"></div></div>
+  <div class="d-gallery">
+    <div class="d-view" role="tablist" aria-label="Ko‘rinish">
+      <button role="tab" aria-selected="true" data-view="photo">Rasmlar</button>
+      <button role="tab" aria-selected="false" data-view="3d" id="v3dBtn">3D ko‘rinish</button>
+    </div>
+    <div class="d-stage">
+      <div class="d-photo" id="dPhoto"><img id="dMain" alt=""></div>
+      <div class="d-3d" id="d3d" hidden>
+        <p class="d-3d-hint">Barmoq yoki sichqoncha bilan aylantiring, kattalashtiring</p>
+        <button class="d-replay" id="dReplay">Qayta yoyish</button>
+        <p class="d-3d-load" id="d3dLoad">3D yuklanmoqda…</p>
+      </div>
+    </div>
+    <div class="d-thumbs" id="dThumbs"></div>
+  </div>
   <div class="d-info">
+    <ul class="d-tags" id="dTags"></ul>
     <h3 id="dTitle"></h3>
     <p class="d-price" id="dPrice"></p>
-    <dl class="d-specs" id="dSpecs"></dl>
     <p id="dDesc"></p>
+    <dl class="d-specs" id="dSpecs"></dl>
     <div class="d-actions">
       <a class="btn" id="dOrder" href="#buyurtma">Shu joynamozga buyurtma</a>
       <a class="link" id="dTg" target="_blank" rel="noopener" hidden>Telegramda yozish</a>
+      <button class="link d-share" id="dShare" type="button">Havolani ulashish</button>
     </div>
+    <p class="d-note" id="dNote" role="status"></p>
   </div>
 </dialog>
+
+<a class="fab" id="fab" href="#buyurtma">Buyurtma berish</a>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>

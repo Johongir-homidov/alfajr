@@ -105,7 +105,7 @@
     grid.innerHTML = list.map((p) => `
       <button class="item${p.status === 'sold' ? ' sold' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}: batafsil">
         <div class="pic">${p.images[0] ? `<img src="${esc(p.images[0].url)}" alt="${esc(p.name)}" loading="lazy">` : ''}
-          ${p.status === 'sold' ? '<span class="badge">Sotildi</span>' : ''}</div>
+          ${p.status === 'sold' ? '<span class="badge">Sotildi</span>' : ''}${p.flat ? '<span class="b3d">3D</span>' : ''}</div>
         <div class="cap"><h3>${esc(p.name)}</h3><span class="price">${p.price ? money(p.price) : 'Narxini so‘rang'}</span></div>
       </button>`).join('');
     if (hasGsap && !reduce) gsap.from('#grid .item', { opacity: 0, y: 24, duration: .6, stagger: .05, ease: 'power2.out', clearProps: 'all' });
@@ -117,35 +117,87 @@
 
   // ---------- mahsulot oynasi ----------
   const dlg = $('#drawer');
-  function openDrawer(id) {
+  let current = null, viewer = null, viewerP = null;
+  function setView(v) {
+    $$('.d-view button').forEach((b) => b.setAttribute('aria-selected', b.dataset.view === v));
+    $('#dPhoto').hidden = v !== 'photo'; $('#dThumbs').hidden = v !== 'photo'; $('#d3d').hidden = v !== '3d';
+    if (v === '3d' && current?.flat) open3D(current.flat);
+  }
+  function open3D(url) {
+    const load = $('#d3dLoad'); load.hidden = false; load.textContent = '3D yuklanmoqda…';
+    viewerP ||= import('./rug3d.js').then((m) => (viewer = m.createRugViewer($('#d3d'))));
+    viewerP.then((v) => v.load(url)).then(() => (load.hidden = true))
+      .catch(() => { load.textContent = '3D ko‘rinishni ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'; viewerP = null; });
+  }
+  $$('.d-view button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('#dReplay').addEventListener('click', () => viewer?.replay());
+  $('#dPhoto').addEventListener('click', (e) => {
+    const box = e.currentTarget, img = $('img', box);
+    if (box.classList.toggle('zoom')) { const r = img.getBoundingClientRect(); img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`; }
+  });
+
+  function openDrawer(id, { push = true } = {}) {
     const p = P.find((x) => x.id === id); if (!p) return;
+    current = p;
     $('#dTitle').textContent = p.name;
     $('#dPrice').innerHTML = p.status === 'sold' ? 'Sotildi. O‘xshashini buyurtma qilish mumkin'
       : p.price ? money(p.price) + (p.old_price ? ` <s>${money(p.old_price)}</s>` : '') : 'Narxini so‘rang';
-    const specs = [['Turkum', CAT[p.category]], ['O‘lchami', p.size], ['Material', p.material]].filter((r) => r[1]);
+    const tags = p.status === 'sold' ? ['<li class="sold">Sotilgan</li>'] : [];
+    tags.push('<li>Yagona nusxa</li>', '<li>100% tabiiy teri</li>', '<li>Qo‘l choki</li>');
+    if (p.flat) tags.push('<li>3D ko‘rish mumkin</li>');
+    $('#dTags').innerHTML = tags.join('');
+    const specs = [['Turkum', CAT[p.category]], ['O‘lchami', p.size || 'So‘rang, aniq o‘lchab aytamiz'], ['Material', p.material],
+      ['Qadoq', 'Hadya qadog‘ida, tabrik kartasi bilan'], ['Parvarish', S.care_text], ['Yetkazib berish', S.delivery]].filter((r) => r[1]);
     $('#dSpecs').innerHTML = specs.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
     $('#dDesc').textContent = p.description || '';
-    const main = $('#dMain'), th = $('#dThumbs');
-    const show = (i) => { main.src = p.images[i]?.url || ''; main.alt = p.name; $$('button', th).forEach((b, j) => b.setAttribute('aria-current', i === j)); };
+    $('#dNote').textContent = '';
+    const main = $('#dMain'), th = $('#dThumbs'), ph = $('#dPhoto');
+    const show = (i) => { ph.classList.remove('zoom'); main.src = p.images[i]?.url || ''; main.alt = `${p.name}, ${i + 1}-rasm`; $$('button', th).forEach((b, j) => b.setAttribute('aria-current', i === j)); };
     th.innerHTML = p.images.length > 1 ? p.images.map((im, i) => `<button aria-label="${i + 1}-rasm"><img src="${esc(im.url)}" alt=""></button>`).join('') : '';
     $$('button', th).forEach((b, i) => b.addEventListener('click', () => show(i)));
     show(0);
+    $('#v3dBtn').hidden = !p.flat;
+    setView('photo');
     const tg = $('#dTg');
     if (S.telegram) { tg.hidden = false; tg.href = tgLink(S.telegram); } else tg.hidden = true;
     $('#dOrder').onclick = (e) => {
       e.preventDefault(); $('#productSelect').value = String(p.id); closeDrawer();
       setTimeout(() => { const t = $('#buyurtma'); lenis ? lenis.scrollTo(t, { offset: -70 }) : t.scrollIntoView(); $('#orderForm [name=name]').focus({ preventScroll: true }); }, 250);
     };
-    dlg.showModal(); lenis?.stop();
-    if (hasGsap && !reduce) gsap.fromTo(dlg, { xPercent: 100 }, { xPercent: 0, duration: .55, ease: 'power3.out' });
+    if (push) history.replaceState(null, '', '#joynamoz-' + p.id);
+    if (!dlg.open) {
+      dlg.showModal(); lenis?.stop();
+      if (hasGsap && !reduce) gsap.fromTo(dlg, { xPercent: 100 }, { xPercent: 0, duration: .55, ease: 'power3.out' });
+    }
+    dlg.scrollTop = 0;
   }
   function closeDrawer() {
-    const done = () => { dlg.close(); lenis?.start(); };
+    const done = () => { dlg.close(); lenis?.start(); current = null; if (location.hash.startsWith('#joynamoz-')) history.replaceState(null, '', location.pathname + location.search); };
     hasGsap && !reduce ? gsap.to(dlg, { xPercent: 100, duration: .35, ease: 'power2.in', onComplete: done }) : done();
   }
   $('.drawer .close').addEventListener('click', closeDrawer);
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDrawer(); });
+  $('#dShare').addEventListener('click', async () => {
+    const url = location.href.split('#')[0] + '#joynamoz-' + current.id;
+    try {
+      if (navigator.share) await navigator.share({ title: current.name + ' — Al Fajr', url });
+      else { await navigator.clipboard.writeText(url); $('#dNote').textContent = 'Havola nusxalandi.'; }
+    } catch {}
+  });
+
+  // ---------- savollar ----------
+  function renderFaq() {
+    const blocks = String(S.faq || '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+    const sec = $('#savollar');
+    if (!blocks.length) { sec.hidden = true; return; }
+    $('#faqList').innerHTML = blocks.map((b) => { const [q, ...a] = b.split('\n'); return `<details><summary>${esc(q)}</summary><p>${esc(a.join(' '))}</p></details>`; }).join('');
+  }
+
+  // telefonda pastki tugma: bosh ekrandan o'tgach chiqadi, buyurtma bo'limida yashirinadi
+  const fab = $('#fab');
+  const fabCheck = () => { const o = $('#buyurtma').getBoundingClientRect(); fab.classList.toggle('show', scrollY > innerHeight * .8 && o.top > innerHeight * .6); };
+  addEventListener('scroll', fabCheck, { passive: true });
 
   // ---------- buyurtma formasi ----------
   $('#orderForm').addEventListener('submit', async (e) => {
@@ -192,7 +244,8 @@
     .catch(() => { STATIC = true; return fetch('data/site.json', { cache: 'no-cache' }).then((r) => r.json()); })
     .then((j) => {
     S = j.settings; P = j.products;
-    fillSettings(); renderGrid();
+    fillSettings(); renderGrid(); renderFaq();
+    const m = location.hash.match(/^#joynamoz-(\d+)$/); if (m) openDrawer(+m[1], { push: false });
     $('#productSelect').insertAdjacentHTML('beforeend', P.filter((p) => p.status === 'available').map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join(''));
     if (hasGsap) ScrollTrigger.refresh();
   }).catch(() => { $('#grid').innerHTML = '<p class="empty">Kolleksiyani yuklab bo‘lmadi. Sahifani yangilang.</p>'; });
